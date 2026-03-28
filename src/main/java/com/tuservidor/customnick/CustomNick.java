@@ -1,0 +1,66 @@
+package com.tuservidor.customnick;
+
+import com.tuservidor.customnick.command.NickCommand;
+import com.tuservidor.customnick.listener.PlayerJoinListener;
+import com.tuservidor.customnick.manager.NickManager;
+import com.tuservidor.customnick.storage.NickStorage;
+import org.bukkit.command.PluginCommand;
+import org.bukkit.plugin.java.JavaPlugin;
+
+/**
+ * Clase principal del plugin CustomNick.
+ * Inicializa almacenamiento, manager, comandos y listeners.
+ */
+public class CustomNick extends JavaPlugin {
+
+    private NickStorage nickStorage;
+    private NickManager nickManager;
+
+    @Override
+    public void onEnable() {
+        // 1. Almacenamiento persistente (nicks.yml)
+        nickStorage = new NickStorage(this);
+        nickStorage.load();
+
+        // 2. Manager que contiene la lógica de negocio
+        nickManager = new NickManager(this, nickStorage);
+
+        // 3. Registrar comando /nick
+        PluginCommand nickCmd = getCommand("nick");
+        if (nickCmd != null) {
+            NickCommand executor = new NickCommand(this, nickManager);
+            nickCmd.setExecutor(executor);
+            nickCmd.setTabCompleter(executor);
+        } else {
+            getLogger().severe("No se encontró el comando 'nick' en plugin.yml. El plugin no funcionará.");
+            getServer().getPluginManager().disablePlugin(this);
+            return;
+        }
+
+        // 4. Registrar listener de join para restaurar nicks al reconectar
+        getServer().getPluginManager().registerEvents(
+                new PlayerJoinListener(nickManager), this
+        );
+
+        getLogger().info("CustomNick v" + getDescription().getVersion() + " habilitado correctamente.");
+    }
+
+    @Override
+    public void onDisable() {
+        // Guardar datos al deshabilitar (por si se cambiaron en memoria)
+        if (nickStorage != null) {
+            nickStorage.save();
+        }
+        getLogger().info("CustomNick deshabilitado. Datos guardados.");
+    }
+
+    // ── Getters ────────────────────────────────────────────────────────────────
+
+    public NickStorage getNickStorage() {
+        return nickStorage;
+    }
+
+    public NickManager getNickManager() {
+        return nickManager;
+    }
+}

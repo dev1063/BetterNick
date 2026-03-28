@@ -1,0 +1,30 @@
+name: CustomNick
+version: 1.0
+main: com.tuservidor.customnick.CustomNick
+api-version: '1.21'
+description: Sistema de cambio de nick con soporte de colores y persistencia YAML
+author: TuServidor
+
+commands:
+  nick:
+    description: Cambia tu nick visible (chat, tablist, display name)
+    usage: |
+      /nick <nick>              - Cambia tu nick
+      /nick reset               - Restaura tu nombre original
+      /nick set <jugador> <nick> - (Admin) Cambia el nick de otro jugador
+    permission: customnick.use
+    aliases:
+      - nickname
+
+permissions:
+  customnick.use:
+    description: Permite usar /nick para cambiar el propio nick
+    default: true
+
+  customnick.color:
+    description: Permite usar códigos de color (&a, &b, &c…) en el nick
+    default: op
+
+  customnick.admin:
+    description: Permite usar /nick set para cambiar el nick de otros jugadores
+    default: op

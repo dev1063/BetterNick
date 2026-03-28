@@ -1,0 +1,245 @@
+package com.tuservidor.customnick.command;
+
+import com.tuservidor.customnick.CustomNick;
+import com.tuservidor.customnick.manager.NickManager;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
+import org.bukkit.Bukkit;
+import org.bukkit.command.Command;
+import org.bukkit.command.CommandExecutor;
+import org.bukkit.command.CommandSender;
+import org.bukkit.command.TabCompleter;
+import org.bukkit.entity.Player;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Gestiona el comando /nick y su autocompletado.
+ *
+ * Subcomandos:
+ *  /nick <nick>                  → cambia propio nick
+ *  /nick reset                   → restaura nombre original
+ *  /nick set <jugador> <nick>    → (admin) cambia nick de otro jugador
+ */
+public class NickCommand implements CommandExecutor, TabCompleter {
+
+    private static final LegacyComponentSerializer LEGACY =
+            LegacyComponentSerializer.legacyAmpersand();
+
+    private final CustomNick plugin;
+    private final NickManager nickManager;
+
+    public NickCommand(CustomNick plugin, NickManager nickManager) {
+        this.plugin = plugin;
+        this.nickManager = nickManager;
+    }
+
+    // ── CommandExecutor ────────────────────────────────────────────────────────
+
+    @Override
+    public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+
+        // Solo jugadores en línea pueden usar el comando
+        if (!(sender instanceof Player player)) {
+            sender.sendMessage(Component.text(
+                    "[CustomNick] Solo los jugadores pueden usar este comando.",
+                    NamedTextColor.RED
+            ));
+            return true;
+        }
+
+        // Permiso base
+        if (!player.hasPermission("customnick.use")) {
+            player.sendMessage(Component.text(
+                    "No tienes permiso para usar /nick.", NamedTextColor.RED
+            ));
+            return true;
+        }
+
+        // Sin argumentos → mostrar ayuda
+        if (args.length == 0) {
+            sendHelp(player);
+            return true;
+        }
+
+        String sub = args[0].toLowerCase();
+
+        return switch (sub) {
+            case "reset"  -> handleReset(player);
+            case "set"    -> handleSet(player, args);
+            default       -> handleChangeOwnNick(player, args[0]);
+        };
+    }
+
+    // ── Subcomandos ────────────────────────────────────────────────────────────
+
+    /**
+     * /nick reset – restaura el nombre original del jugador.
+     */
+    private boolean handleReset(Player player) {
+        nickManager.resetNick(player);
+        player.sendMessage(
+                Component.text("Tu nick ha sido ", NamedTextColor.GREEN)
+                        .append(Component.text("reseteado", NamedTextColor.YELLOW))
+                        .append(Component.text(" a tu nombre original.", NamedTextColor.GREEN))
+        );
+        return true;
+    }
+
+    /**
+     * /nick set <jugador> <nick> – comando de administrador.
+     */
+    private boolean handleSet(Player player, String[] args) {
+        if (!player.hasPermission("customnick.admin")) {
+            player.sendMessage(Component.text(
+                    "No tienes permiso para usar /nick set.", NamedTextColor.RED
+            ));
+            return true;
+        }
+
+        if (args.length < 3) {
+            player.sendMessage(Component.text(
+                    "Uso: /nick set <jugador> <nick>", NamedTextColor.YELLOW
+            ));
+            return true;
+        }
+
+        Player target = Bukkit.getPlayer(args[1]);
+        if (target == null) {
+            player.sendMessage(Component.text(
+                    "El jugador '" + args[1] + "' no está en línea.", NamedTextColor.RED
+            ));
+            return true;
+        }
+
+        String nick = args[2];
+        NickManager.NickResult result = nickManager.setNickAdmin(target, nick);
+        handleResult(player, target, nick, result);
+        return true;
+    }
+
+    /**
+     * /nick <nick> – el jugador cambia su propio nick.
+     */
+    private boolean handleChangeOwnNick(Player player, String nick) {
+        boolean canUseColors = player.hasPermission("customnick.color");
+        NickManager.NickResult result = nickManager.setNick(player, nick, canUseColors);
+        handleResult(player, null, nick, result);
+        return true;
+    }
+
+    // ── Mensajes de resultado ──────────────────────────────────────────────────
+
+    /**
+     * Envía al ejecutor (y al objetivo si aplica) el resultado de la operación.
+     *
+     * @param executor El jugador que ejecutó el comando
+     * @param target   Jugador objetivo (null si es el propio ejecutor)
+     * @param nick     Nick solicitado (para mostrarlo en el mensaje)
+     * @param result   Resultado devuelto por NickManager
+     */
+    private void handleResult(Player executor, Player target, String nick, NickManager.NickResult result) {
+        switch (result) {
+            case SUCCESS -> {
+                // Previsualización del nick con colores aplicados
+                Component nickPreview = LEGACY.deserialize(nick);
+
+                if (target != null) {
+                    // Mensaje al administrador
+                    executor.sendMessage(
+                            Component.text("Nick de ", NamedTextColor.GREEN)
+                                    .append(Component.text(target.getName(), NamedTextColor.AQUA))
+                                    .append(Component.text(" cambiado a: ", NamedTextColor.GREEN))
+                                    .append(nickPreview)
+                    );
+                    // Notificación al jugador objetivo
+                    target.sendMessage(
+                            Component.text("Un administrador cambió tu nick a: ", NamedTextColor.YELLOW)
+                                    .append(nickPreview)
+                    );
+                } else {
+                    executor.sendMessage(
+                            Component.text("Tu nick ha sido cambiado a: ", NamedTextColor.GREEN)
+                                    .append(nickPreview)
+                    );
+                }
+            }
+            case EMPTY ->
+                executor.sendMessage(Component.text(
+                        "El nick no puede estar vacío.", NamedTextColor.RED
+                ));
+            case TOO_LONG ->
+                executor.sendMessage(Component.text(
+                        "El nick es demasiado largo. Máximo 16 caracteres visibles (sin contar &códigos).",
+                        NamedTextColor.RED
+                ));
+            case INVALID_CHARS ->
+                executor.sendMessage(Component.text(
+                        "El nick contiene caracteres inválidos. Usa letras, números, _ y códigos &.",
+                        NamedTextColor.RED
+                ));
+        }
+    }
+
+    // ── Ayuda ──────────────────────────────────────────────────────────────────
+
+    private void sendHelp(Player player) {
+        player.sendMessage(Component.text("── CustomNick ──────────────────", NamedTextColor.GOLD));
+        player.sendMessage(
+                Component.text("/nick <nick>", NamedTextColor.YELLOW)
+                        .append(Component.text("  Cambia tu nick visible", NamedTextColor.GRAY))
+        );
+        player.sendMessage(
+                Component.text("/nick reset", NamedTextColor.YELLOW)
+                        .append(Component.text("  Restaura tu nombre original", NamedTextColor.GRAY))
+        );
+        if (player.hasPermission("customnick.admin")) {
+            player.sendMessage(
+                    Component.text("/nick set <jugador> <nick>", NamedTextColor.YELLOW)
+                            .append(Component.text("  (Admin) Cambia nick de otro jugador", NamedTextColor.GRAY))
+            );
+        }
+        if (player.hasPermission("customnick.color")) {
+            player.sendMessage(
+                    Component.text("Tip: ", NamedTextColor.AQUA)
+                            .append(Component.text("Puedes usar códigos de color como &a, &b, &c, &l…", NamedTextColor.GRAY))
+            );
+        }
+        player.sendMessage(Component.text("────────────────────────────────", NamedTextColor.GOLD));
+    }
+
+    // ── TabCompleter ───────────────────────────────────────────────────────────
+
+    @Override
+    public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
+        List<String> completions = new ArrayList<>();
+
+        if (!(sender instanceof Player player)) return completions;
+        if (!player.hasPermission("customnick.use")) return completions;
+
+        if (args.length == 1) {
+            // Primer argumento: subcomandos disponibles
+            completions.add("reset");
+            if (player.hasPermission("customnick.admin")) {
+                completions.add("set");
+            }
+            // Filtrar por lo que el jugador ya escribió
+            String typed = args[0].toLowerCase();
+            completions.removeIf(s -> !s.startsWith(typed));
+
+        } else if (args.length == 2 && args[0].equalsIgnoreCase("set")
+                && player.hasPermission("customnick.admin")) {
+            // Segundo argumento de "set": nombres de jugadores en línea
+            String typed = args[1].toLowerCase();
+            for (Player p : Bukkit.getOnlinePlayers()) {
+                if (p.getName().toLowerCase().startsWith(typed)) {
+                    completions.add(p.getName());
+                }
+            }
+        }
+
+        return completions;
+    }
+}
