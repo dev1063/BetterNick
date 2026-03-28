@@ -29,12 +29,18 @@ public class NickManager {
      *  - Letras a-z / A-Z
      *  - Dígitos 0-9
      *  - Guion bajo _
-     *  - Símbolo & seguido de un código de color válido (gestionado por strip)
+     *  - & para códigos de color legacy (&a, &b… &l, &r…)
+     *  - # para colores hex legacy (&#RRGGBB)
      */
-    private static final Pattern VALID_CHARS = Pattern.compile("^[a-zA-Z0-9_&]+$");
+    private static final Pattern VALID_CHARS = Pattern.compile("^[a-zA-Z0-9_&#]+$");
 
-    /** Regex para eliminar códigos &X y medir la longitud real. */
-    private static final Pattern COLOR_CODE = Pattern.compile("&[0-9a-fA-FklmnorKLMNOR]");
+    /**
+     * Regex para eliminar TODOS los códigos de color y medir la longitud real:
+     *  - Hex legacy:    &#RRGGBB  (7 chars → 0)
+     *  - Legacy normal: &X        (2 chars → 0)
+     */
+    private static final Pattern COLOR_CODE =
+            Pattern.compile("&#[0-9a-fA-F]{6}|&[0-9a-fA-FklmnorKLMNOR]");
 
     // ── Serializador Adventure ─────────────────────────────────────────────────
 

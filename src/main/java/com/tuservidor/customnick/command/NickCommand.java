@@ -67,7 +67,7 @@ public class NickCommand implements CommandExecutor, TabCompleter {
         String sub = args[0].toLowerCase();
 
         return switch (sub) {
-            case "reset"  -> handleReset(player);
+            case "reset"  -> handleReset(player, args);
             case "set"    -> handleSet(player, args);
             default       -> handleChangeOwnNick(player, args[0]);
         };
@@ -76,9 +76,37 @@ public class NickCommand implements CommandExecutor, TabCompleter {
     // ── Subcomandos ────────────────────────────────────────────────────────────
 
     /**
-     * /nick reset – restaura el nombre original del jugador.
+     * /nick reset [jugador] – restaura nombre original (propio o de otro si es admin).
      */
-    private boolean handleReset(Player player) {
+    private boolean handleReset(Player player, String[] args) {
+        // /nick reset <jugador> → solo admins
+        if (args.length >= 2) {
+            if (!player.hasPermission("customnick.admin")) {
+                player.sendMessage(Component.text(
+                        "No tienes permiso para resetear el nick de otros jugadores.", NamedTextColor.RED
+                ));
+                return true;
+            }
+            Player target = Bukkit.getPlayer(args[1]);
+            if (target == null) {
+                player.sendMessage(Component.text(
+                        "El jugador '" + args[1] + "' no está en línea.", NamedTextColor.RED
+                ));
+                return true;
+            }
+            nickManager.resetNick(target);
+            player.sendMessage(
+                    Component.text("Nick de ", NamedTextColor.GREEN)
+                            .append(Component.text(target.getName(), NamedTextColor.AQUA))
+                            .append(Component.text(" reseteado a su nombre original.", NamedTextColor.GREEN))
+            );
+            target.sendMessage(Component.text(
+                    "Un administrador reseteó tu nick.", NamedTextColor.YELLOW
+            ));
+            return true;
+        }
+
+        // /nick reset → propio
         nickManager.resetNick(player);
         player.sendMessage(
                 Component.text("Tu nick ha sido ", NamedTextColor.GREEN)
@@ -200,11 +228,15 @@ public class NickCommand implements CommandExecutor, TabCompleter {
                     Component.text("/nick set <jugador> <nick>", NamedTextColor.YELLOW)
                             .append(Component.text("  (Admin) Cambia nick de otro jugador", NamedTextColor.GRAY))
             );
+            player.sendMessage(
+                    Component.text("/nick reset <jugador>", NamedTextColor.YELLOW)
+                            .append(Component.text("  (Admin) Resetea nick de otro jugador", NamedTextColor.GRAY))
+            );
         }
         if (player.hasPermission("customnick.color")) {
             player.sendMessage(
                     Component.text("Tip: ", NamedTextColor.AQUA)
-                            .append(Component.text("Puedes usar códigos de color como &a, &b, &c, &l…", NamedTextColor.GRAY))
+                            .append(Component.text("Colores: &a &b &c… Hex: &#FF0000 &#00FF00", NamedTextColor.GRAY))
             );
         }
         player.sendMessage(Component.text("────────────────────────────────", NamedTextColor.GOLD));
@@ -229,9 +261,9 @@ public class NickCommand implements CommandExecutor, TabCompleter {
             String typed = args[0].toLowerCase();
             completions.removeIf(s -> !s.startsWith(typed));
 
-        } else if (args.length == 2 && args[0].equalsIgnoreCase("set")
-                && player.hasPermission("customnick.admin")) {
-            // Segundo argumento de "set": nombres de jugadores en línea
+        } else if (args.length == 2 && player.hasPermission("customnick.admin")
+                && (args[0].equalsIgnoreCase("set") || args[0].equalsIgnoreCase("reset"))) {
+            // Segundo argumento de "set" y "reset <jugador>": nombres de jugadores en línea
             String typed = args[1].toLowerCase();
             for (Player p : Bukkit.getOnlinePlayers()) {
                 if (p.getName().toLowerCase().startsWith(typed)) {

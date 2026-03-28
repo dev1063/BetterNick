@@ -1,6 +1,7 @@
 package com.tuservidor.customnick;
 
 import com.tuservidor.customnick.command.NickCommand;
+import com.tuservidor.customnick.listener.ChatListener;
 import com.tuservidor.customnick.listener.PlayerJoinListener;
 import com.tuservidor.customnick.manager.NickManager;
 import com.tuservidor.customnick.storage.NickStorage;
@@ -37,9 +38,13 @@ public class CustomNick extends JavaPlugin {
             return;
         }
 
-        // 4. Registrar listener de join para restaurar nicks al reconectar
+        // 4. Registrar listeners
         getServer().getPluginManager().registerEvents(
                 new PlayerJoinListener(nickManager), this
+        );
+        // ChatListener: aplica el nick en mensajes de chat (Paper AsyncChatEvent)
+        getServer().getPluginManager().registerEvents(
+                new ChatListener(nickManager), this
         );
 
         getLogger().info("CustomNick v" + getDescription().getVersion() + " habilitado correctamente.");

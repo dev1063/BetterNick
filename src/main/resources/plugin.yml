@@ -9,9 +9,10 @@ commands:
   nick:
     description: Cambia tu nick visible (chat, tablist, display name)
     usage: |
-      /nick <nick>              - Cambia tu nick
-      /nick reset               - Restaura tu nombre original
-      /nick set <jugador> <nick> - (Admin) Cambia el nick de otro jugador
+      /nick <nick>               - Cambia tu nick
+      /nick reset                - Restaura tu nombre original
+      /nick set <jugador> <nick> - (Admin) Cambia nick de otro jugador
+      /nick reset <jugador>      - (Admin) Resetea nick de otro jugador
     permission: customnick.use
     aliases:
       - nickname
