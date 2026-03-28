@@ -4,6 +4,10 @@ main: com.tuservidor.customnick.CustomNick
 api-version: '1.21'
 description: Sistema de cambio de nick con soporte de colores y persistencia YAML
 author: TuServidor
+# softdepend: carga PlaceholderAPI antes que CustomNick si está presente,
+# pero no impide que el plugin cargue si PAPI no está instalado.
+softdepend:
+  - PlaceholderAPI
 
 commands:
   nick:

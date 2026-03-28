@@ -4,6 +4,7 @@ import com.tuservidor.customnick.command.NickCommand;
 import com.tuservidor.customnick.listener.ChatListener;
 import com.tuservidor.customnick.listener.PlayerJoinListener;
 import com.tuservidor.customnick.manager.NickManager;
+import com.tuservidor.customnick.placeholder.CustomNickExpansion;
 import com.tuservidor.customnick.storage.NickStorage;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -46,6 +47,14 @@ public class CustomNick extends JavaPlugin {
         getServer().getPluginManager().registerEvents(
                 new ChatListener(nickManager), this
         );
+
+        // 5. Registrar expansión de PlaceholderAPI si está instalado
+        if (getServer().getPluginManager().getPlugin("PlaceholderAPI") != null) {
+            new CustomNickExpansion(this, nickStorage).register();
+            getLogger().info("PlaceholderAPI encontrado. Placeholders registrados: %customnick_nick%, %customnick_nick_raw%, %customnick_hasNick%");
+        } else {
+            getLogger().info("PlaceholderAPI no encontrado. Los placeholders no estarán disponibles (opcional).");
+        }
 
         getLogger().info("CustomNick v" + getDescription().getVersion() + " habilitado correctamente.");
     }
