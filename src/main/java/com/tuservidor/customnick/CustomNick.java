@@ -1,7 +1,6 @@
 package com.tuservidor.customnick;
 
 import com.tuservidor.customnick.command.NickCommand;
-import com.tuservidor.customnick.listener.ChatListener;
 import com.tuservidor.customnick.listener.PlayerJoinListener;
 import com.tuservidor.customnick.manager.NickManager;
 import com.tuservidor.customnick.placeholder.CustomNickExpansion;
@@ -39,13 +38,13 @@ public class CustomNick extends JavaPlugin {
             return;
         }
 
-        // 4. Registrar listeners
+        // 4. Registrar listener de join para restaurar el nick al reconectar.
+        // No se necesita un listener de chat: Paper 1.19+ obtiene el displayName
+        // directamente con player.displayName() al construir el evento de chat
+        // (ChatProcessor.java), por lo que setear displayName() en applyNick()
+        // es suficiente para que el nick aparezca en chat, tab-list y muerte.
         getServer().getPluginManager().registerEvents(
                 new PlayerJoinListener(nickManager), this
-        );
-        // ChatListener: aplica el nick en mensajes de chat (Paper AsyncChatEvent)
-        getServer().getPluginManager().registerEvents(
-                new ChatListener(nickManager), this
         );
 
         // 5. Registrar expansión de PlaceholderAPI si está instalado
