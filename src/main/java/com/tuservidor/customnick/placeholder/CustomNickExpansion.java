@@ -1,6 +1,7 @@
 package com.tuservidor.customnick.placeholder;
 
 import com.tuservidor.customnick.CustomNick;
+import com.tuservidor.customnick.manager.NickManager;
 import com.tuservidor.customnick.storage.NickStorage;
 import me.clip.placeholderapi.expansion.PlaceholderExpansion;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
@@ -33,17 +34,15 @@ import org.jetbrains.annotations.Nullable;
 public class CustomNickExpansion extends PlaceholderExpansion {
 
     /**
-     * Serializer: &a → Component → §a  (string con § para plugins legacy)
+     * Serializa un Component Adventure a String con §-colores.
+     * Necesario para que plugins legacy (LPC, TAB…) reciban un String
+     * que entiendan directamente sin procesar la representación interna.
      *
-     * LegacyComponentSerializer.legacySection() serializa un Component
-     * a un String usando §. Combinado con legacyAmpersand().deserialize()
-     * logramos la conversión &→§ respetando solo los códigos válidos.
+     * La deserialización (raw → Component) se delega a NickManager.deserializeRaw()
+     * que detecta automáticamente si el nick es legacy (&) o MiniMessage (<>).
      */
     private static final LegacyComponentSerializer SECTION_SERIALIZER =
             LegacyComponentSerializer.legacySection();
-
-    private static final LegacyComponentSerializer AMPERSAND_SERIALIZER =
-            LegacyComponentSerializer.legacyAmpersand();
 
     private final CustomNick plugin;
     private final NickStorage storage;
@@ -110,13 +109,13 @@ public class CustomNickExpansion extends PlaceholderExpansion {
             case "nick" -> {
                 String raw = storage.getNick(player.getUniqueId());
                 if (raw == null || raw.isBlank()) {
-                    // Sin nick → devuelve nombre real del jugador
                     yield player.getName() != null ? player.getName() : "";
                 }
-                // Convierte &a → §a, &#FF0000 → §x§F§F§0§0§0§0, etc.
-                yield SECTION_SERIALIZER.serialize(
-                        AMPERSAND_SERIALIZER.deserialize(raw)
-                );
+                // NickManager.deserializeRaw detecta automáticamente el formato:
+                //   legacy (&a, &#FF0000) → LegacyComponentSerializer
+                //   MiniMessage (<red>, <gradient:…>) → MiniMessage parser seguro
+                // Luego se serializa a §-códigos para compatibilidad con plugins legacy.
+                yield SECTION_SERIALIZER.serialize(NickManager.deserializeRaw(raw));
             }
 
             // ── %customnick_nick_raw% ──────────────────────────────────────────

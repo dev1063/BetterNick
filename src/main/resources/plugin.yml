@@ -27,9 +27,13 @@ permissions:
     default: true
 
   customnick.color:
-    description: Permite usar códigos de color (&a, &b, &c…) en el nick
+    description: Permite usar códigos de color legacy (&a, &b, &#FF0000…) en el nick
+    default: op
+
+  customnick.minimessage:
+    description: Permite usar tags MiniMessage (<red>, <gradient:red:blue>, <rainbow>…)
     default: op
 
   customnick.admin:
-    description: Permite usar /nick set para cambiar el nick de otros jugadores
+    description: Permite usar /nick set y /nick reset para gestionar nicks de otros jugadores
     default: op

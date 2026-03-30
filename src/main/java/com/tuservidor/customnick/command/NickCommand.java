@@ -4,7 +4,6 @@ import com.tuservidor.customnick.CustomNick;
 import com.tuservidor.customnick.manager.NickManager;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
@@ -24,9 +23,6 @@ import java.util.List;
  *  /nick set <jugador> <nick>    → (admin) cambia nick de otro jugador
  */
 public class NickCommand implements CommandExecutor, TabCompleter {
-
-    private static final LegacyComponentSerializer LEGACY =
-            LegacyComponentSerializer.legacyAmpersand();
 
     private final CustomNick plugin;
     private final NickManager nickManager;
@@ -153,7 +149,8 @@ public class NickCommand implements CommandExecutor, TabCompleter {
      */
     private boolean handleChangeOwnNick(Player player, String nick) {
         boolean canUseColors = player.hasPermission("customnick.color");
-        NickManager.NickResult result = nickManager.setNick(player, nick, canUseColors);
+        boolean canUseMiniMessage = player.hasPermission("customnick.minimessage");
+        NickManager.NickResult result = nickManager.setNick(player, nick, canUseColors, canUseMiniMessage);
         handleResult(player, null, nick, result);
         return true;
     }
@@ -171,8 +168,8 @@ public class NickCommand implements CommandExecutor, TabCompleter {
     private void handleResult(Player executor, Player target, String nick, NickManager.NickResult result) {
         switch (result) {
             case SUCCESS -> {
-                // Previsualización del nick con colores aplicados
-                Component nickPreview = LEGACY.deserialize(nick);
+                // Previsualización correcta: detecta automáticamente legacy vs MiniMessage
+                Component nickPreview = NickManager.deserializeRaw(nick);
 
                 if (target != null) {
                     // Mensaje al administrador
@@ -208,6 +205,11 @@ public class NickCommand implements CommandExecutor, TabCompleter {
                         "El nick contiene caracteres inválidos. Usa letras, números, _ y códigos &.",
                         NamedTextColor.RED
                 ));
+            case NO_PERMISSION_MINIMESSAGE ->
+                executor.sendMessage(Component.text(
+                        "No tienes permiso para usar tags MiniMessage (<rojo>, <gradient:...>, etc.).",
+                        NamedTextColor.RED
+                ));
         }
     }
 
@@ -235,8 +237,15 @@ public class NickCommand implements CommandExecutor, TabCompleter {
         }
         if (player.hasPermission("customnick.color")) {
             player.sendMessage(
-                    Component.text("Tip: ", NamedTextColor.AQUA)
-                            .append(Component.text("Colores: &a &b &c… Hex: &#FF0000 &#00FF00", NamedTextColor.GRAY))
+                    Component.text("Tip colores: ", NamedTextColor.AQUA)
+                            .append(Component.text("&a &b &c…  Hex: &#FF0000", NamedTextColor.GRAY))
+            );
+        }
+        if (player.hasPermission("customnick.minimessage")) {
+            player.sendMessage(
+                    Component.text("Tip MiniMessage: ", NamedTextColor.AQUA)
+                            .append(Component.text("<red>  <#FF0000>  <gradient:red:blue>  <rainbow>  <bold>",
+                                    NamedTextColor.GRAY))
             );
         }
         player.sendMessage(Component.text("────────────────────────────────", NamedTextColor.GOLD));
