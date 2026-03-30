@@ -137,13 +137,19 @@ public class NickManager {
     }
 
     /**
-     * Aplica el nick guardado al conectarse el jugador.
-     * Detecta automáticamente el formato al deserializar.
+     * Aplica el nick al conectarse el jugador.
+     *  - Con nick guardado  → aplica el nick personalizado
+     *  - Sin nick guardado  → fuerza displayName = username, garantizando
+     *    que ningún otro plugin haya dejado un nombre incorrecto
      */
     public void applyStoredNick(Player player) {
         UUID uuid = player.getUniqueId();
         if (storage.hasNick(uuid)) {
             applyComponent(player, deserializeRaw(storage.getNick(uuid)));
+        } else {
+            Component username = Component.text(player.getName());
+            player.displayName(username);
+            player.playerListName(username);
         }
     }
 
