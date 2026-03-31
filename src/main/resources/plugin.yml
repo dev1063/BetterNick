@@ -24,7 +24,7 @@ commands:
 permissions:
   customnick.use:
     description: Permite usar /nick para cambiar el propio nick
-    default: true
+    default: op
 
   customnick.color:
     description: Permite usar códigos de color legacy (&a, &b, &#FF0000…) en el nick
