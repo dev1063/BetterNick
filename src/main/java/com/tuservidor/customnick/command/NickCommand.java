@@ -65,6 +65,7 @@ public class NickCommand implements CommandExecutor, TabCompleter {
         return switch (sub) {
             case "reset"  -> handleReset(player, args);
             case "set"    -> handleSet(player, args);
+            case "reload" -> handleReload(player);
             default       -> handleChangeOwnNick(player, args[0]);
         };
     }
@@ -109,6 +110,23 @@ public class NickCommand implements CommandExecutor, TabCompleter {
                         .append(Component.text("reseteado", NamedTextColor.YELLOW))
                         .append(Component.text(" a tu nombre original.", NamedTextColor.GREEN))
         );
+        return true;
+    }
+
+    /**
+     * /nick reload – recarga config.yml en caliente (solo admins).
+     */
+    private boolean handleReload(Player player) {
+        if (!player.hasPermission("customnick.admin")) {
+            player.sendMessage(Component.text(
+                    "No tienes permiso para recargar la configuración.", NamedTextColor.RED
+            ));
+            return true;
+        }
+        plugin.getConfigManager().load();
+        player.sendMessage(Component.text(
+                "Configuración de CustomNick recargada correctamente.", NamedTextColor.GREEN
+        ));
         return true;
     }
 
@@ -191,14 +209,26 @@ public class NickCommand implements CommandExecutor, TabCompleter {
                     );
                 }
             }
+            case SUCCESS_COLORS_STRIPPED ->
+                executor.sendMessage(
+                        Component.text("Nick cambiado a: ", NamedTextColor.GREEN)
+                                .append(Component.text(nick, NamedTextColor.YELLOW))
+                                .append(Component.text(" (los códigos de color fueron eliminados por falta de permiso).",
+                                        NamedTextColor.GRAY))
+                );
             case EMPTY ->
                 executor.sendMessage(Component.text(
                         "El nick no puede estar vacío.", NamedTextColor.RED
                 ));
+            case TOO_SHORT ->
+                executor.sendMessage(Component.text(
+                        "El nick es demasiado corto. Mínimo " + plugin.getConfigManager().getMinLength()
+                                + " caracteres visibles.", NamedTextColor.RED
+                ));
             case TOO_LONG ->
                 executor.sendMessage(Component.text(
-                        "El nick es demasiado largo. Máximo 16 caracteres visibles (sin contar &códigos).",
-                        NamedTextColor.RED
+                        "El nick es demasiado largo. Máximo " + plugin.getConfigManager().getMaxLength()
+                                + " caracteres visibles (sin contar códigos de color).", NamedTextColor.RED
                 ));
             case INVALID_CHARS ->
                 executor.sendMessage(Component.text(
@@ -207,7 +237,12 @@ public class NickCommand implements CommandExecutor, TabCompleter {
                 ));
             case NO_PERMISSION_MINIMESSAGE ->
                 executor.sendMessage(Component.text(
-                        "No tienes permiso para usar tags MiniMessage (<rojo>, <gradient:...>, etc.).",
+                        "No tienes permiso para usar tags MiniMessage (<red>, <gradient:...>, etc.).",
+                        NamedTextColor.RED
+                ));
+            case MINIMESSAGE_DISABLED ->
+                executor.sendMessage(Component.text(
+                        "MiniMessage está deshabilitado en la configuración del servidor.",
                         NamedTextColor.RED
                 ));
         }
@@ -233,6 +268,10 @@ public class NickCommand implements CommandExecutor, TabCompleter {
             player.sendMessage(
                     Component.text("/nick reset <jugador>", NamedTextColor.YELLOW)
                             .append(Component.text("  (Admin) Resetea nick de otro jugador", NamedTextColor.GRAY))
+            );
+            player.sendMessage(
+                    Component.text("/nick reload", NamedTextColor.YELLOW)
+                            .append(Component.text("  (Admin) Recarga config.yml en caliente", NamedTextColor.GRAY))
             );
         }
         if (player.hasPermission("customnick.color")) {
@@ -261,12 +300,11 @@ public class NickCommand implements CommandExecutor, TabCompleter {
         if (!player.hasPermission("customnick.use")) return completions;
 
         if (args.length == 1) {
-            // Primer argumento: subcomandos disponibles
             completions.add("reset");
             if (player.hasPermission("customnick.admin")) {
                 completions.add("set");
+                completions.add("reload");
             }
-            // Filtrar por lo que el jugador ya escribió
             String typed = args[0].toLowerCase();
             completions.removeIf(s -> !s.startsWith(typed));
 

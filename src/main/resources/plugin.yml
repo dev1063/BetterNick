@@ -17,6 +17,7 @@ commands:
       /nick reset                - Restaura tu nombre original
       /nick set <jugador> <nick> - (Admin) Cambia nick de otro jugador
       /nick reset <jugador>      - (Admin) Resetea nick de otro jugador
+      /nick reload               - (Admin) Recarga config.yml en caliente
     permission: customnick.use
     aliases:
       - nickname

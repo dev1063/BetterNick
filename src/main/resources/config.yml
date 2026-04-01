@@ -1,0 +1,34 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# CustomNick — Configuración
+# ─────────────────────────────────────────────────────────────────────────────
+
+nick:
+  # Mínimo de caracteres visibles que debe tener el nick.
+  # Los códigos de color (&a, &#FF0000, <red>) no cuentan.
+  # Rango recomendado: 1 – 16
+  min-length: 3
+
+  # Máximo de caracteres visibles permitidos en el nick.
+  # Los códigos de color no cuentan hacia este límite.
+  # Rango recomendado: 3 – 16
+  max-length: 16
+
+colors:
+  # Habilita o deshabilita los códigos de color legacy a nivel de servidor.
+  #
+  #   true  → los jugadores CON el permiso customnick.color pueden usarlos
+  #   false → nadie puede usar colores legacy, ni siquiera con el permiso
+  #
+  # Formatos legacy soportados:
+  #   &a  &b  &c  …  &l  &n  &o  &r   (básicos)
+  #   &#FF0000  &#00AAFF               (hex)
+  legacy-enabled: true
+
+  # Habilita o deshabilita los tags MiniMessage a nivel de servidor.
+  #
+  #   true  → los jugadores CON el permiso customnick.minimessage pueden usarlos
+  #   false → nadie puede usar MiniMessage, ni siquiera con el permiso
+  #
+  # Tags MiniMessage soportados (solo cosméticos):
+  #   <red>  <#FF0000>  <gradient:red:blue>  <rainbow>  <bold>  <reset>  …
+  minimessage-enabled: true
